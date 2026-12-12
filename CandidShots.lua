@@ -141,6 +141,30 @@ local function IsMenuOpen()
     return false
 end
 
+-- Last Lua error met by a check, shown by /candid test.
+local lastError
+
+-- Runs a check and returns true only if it plainly says yes. An error (for
+-- example a protected frame or a "secret" value) counts as no.
+local function Check(fn)
+    local ok, result = pcall(function()
+        return fn() and true or false
+    end)
+    if not ok then
+        lastError = result
+        return false
+    end
+    return result
+end
+
+local function InCinematicNow()
+    return (InCinematic and InCinematic()) or (IsInCinematicScene and IsInCinematicScene())
+end
+
+local function CannotHideUI()
+    return db.hideUI and UIParent:IsShown() and InCombatLockdown()
+end
+
 -- Returns nil when a screenshot can be taken now, or the reason why not.
 local function BlockReason()
     if shooting then
@@ -152,13 +176,13 @@ local function BlockReason()
     if IsAFK() then
         return L.REASON_AFK
     end
-    if (InCinematic and InCinematic()) or (IsInCinematicScene and IsInCinematicScene()) then
+    if Check(InCinematicNow) then
         return L.REASON_CINEMATIC
     end
-    if IsMenuOpen() then
+    if Check(IsMenuOpen) then
         return L.REASON_MENU
     end
-    if db.hideUI and UIParent:IsShown() and InCombatLockdown() then
+    if Check(CannotHideUI) then
         return L.REASON_COMBAT
     end
     return nil
@@ -299,7 +323,9 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
         if not db.target or db.target >= WindowSeconds() then
             NewWindow()
         end
-        C_Timer.NewTicker(TICK, Tick)
+        C_Timer.NewTicker(TICK, function()
+            pcall(Tick)
+        end)
         frame:UnregisterEvent("ADDON_LOADED")
     elseif event == "LOADING_SCREEN_ENABLED" then
         loading = true
@@ -332,4 +358,15 @@ end)
 
 SLASH_CANDIDSHOTS1 = "/candid"
 SLASH_CANDIDSHOTS2 = "/candidshots"
-SlashCmdList.CANDIDSHOTS = OnSlash
+-- An error inside a slash command keeps the chat box from sending, so the
+-- command never lets one escape: it prints it instead.
+SlashCmdList.CANDIDSHOTS = function(input)
+    lastError = nil
+    local ok, err = pcall(OnSlash, input)
+    if not ok then
+        lastError = err
+    end
+    if lastError then
+        Print("|cffff6060" .. L.ERROR .. "|r " .. tostring(lastError))
+    end
+end
