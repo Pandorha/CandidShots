@@ -7,6 +7,12 @@ World of Warcraft (Retail) addon that takes **one** random screenshot every few 
 - No screenshot while AFK, on a loading screen, during a cinematic, or while a menu or a full-screen window is open.
 - Can hide the interface for the shot (off by default: `/candid ui on`).
 
+## Install
+
+1. Download `CandidShots-vX.Y.Z.zip` from the [latest release](https://github.com/Pandorha/CandidShots/releases/latest) (not the green "Code" button).
+2. Unzip it into `World of Warcraft\_retail_\Interface\AddOns`. You get a `CandidShots` folder, ready to use.
+3. Restart the game.
+
 ## Commands
 
 | Command | Effect |
@@ -34,5 +40,7 @@ Embedded libraries, by their own authors: LibStub, CallbackHandler-1.0, LibDataB
 ## En français
 
 Addon qui prend **une seule** capture d'écran à un moment au hasard dans chaque fenêtre de quelques heures de jeu (3 heures par défaut), pour garder les moments ordinaires qu'on ne pense jamais à sauvegarder. Rien n'est pris quand vous êtes absent (AFK), sur un écran de chargement, pendant une cinématique ou quand un menu ou une fenêtre plein écran est ouvert. L'interface reste visible par défaut, et peut être cachée avec `/candid interface oui`.
+
+**Installation :** téléchargez `CandidShots-vX.Y.Z.zip` dans la [dernière version](https://github.com/Pandorha/CandidShots/releases/latest) (et non avec le bouton vert « Code »), dézippez-le dans `World of Warcraft\_retail_\Interface\AddOns`, puis relancez le jeu.
 
 Tapez `/candid` en jeu pour voir les réglages.
