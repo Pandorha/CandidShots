@@ -295,6 +295,8 @@ local function OnSlash(input)
         ShowStatus()
         print(" ")
         ShowHelp()
+    elseif cmd == "help" or cmd == "aide" or cmd == "?" then
+        ShowHelp()
     elseif L.CMD_WINDOW[cmd] then
         local hours = tonumber((arg:gsub(",", ".")))
         if not hours or hours < 0.5 or hours > 24 then
