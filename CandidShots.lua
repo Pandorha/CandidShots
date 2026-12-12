@@ -10,6 +10,8 @@ local DEFAULTS = {
     enabled = true,
     windowHours = 3,
     hideUI = false,
+    -- Two shots in a row: one with the interface, one without.
+    doubleShot = false,
     -- Play time counted in the current window, in seconds (account-wide).
     elapsed = 0,
     -- When the shot is planned in the current window, in seconds.
@@ -194,7 +196,7 @@ local function InCinematicNow()
 end
 
 local function CannotHideUI()
-    return db.hideUI and UIParent:IsShown() and InCombatLockdown()
+    return (db.hideUI or db.doubleShot) and UIParent:IsShown() and InCombatLockdown()
 end
 
 -- Returns nil when a screenshot can be taken now, or the reason why not.
@@ -232,19 +234,58 @@ local function RestoreUI()
     end
 end
 
-local function TakeShot()
-    shooting = true
-    uiWasHidden = false
-    if db.hideUI and UIParent:IsShown() then
+-- Double shot: a second screenshot, without the interface, still to take.
+local secondPending = false
+-- Each screenshot gets a number, so an old safety timer never ends a newer one.
+local shotId = 0
+
+local function Snap(hide)
+    shotId = shotId + 1
+    local id = shotId
+    if hide and UIParent:IsShown() and not InCombatLockdown() then
         UIParent:Hide()
         uiWasHidden = true
     end
     -- Wait a moment so the game draws a frame without the interface.
     C_Timer.After(0.2, function()
+        -- The game's "Screen captured" message stays on screen even without
+        -- the interface: hide it, or it would be in the second shot.
+        if ActionStatus and ActionStatus.Hide then
+            pcall(ActionStatus.Hide, ActionStatus)
+        end
         Screenshot()
         -- Safety net, in case the game never reports the result.
-        C_Timer.After(3, RestoreUI)
+        C_Timer.After(3, function()
+            if id == shotId then
+                secondPending = false
+                RestoreUI()
+            end
+        end)
     end)
+end
+
+local function TakeShot()
+    shooting = true
+    uiWasHidden = false
+    -- Double shot: first with the interface, then (after the game reports the
+    -- first one) without it. Pointless if the interface is already hidden.
+    secondPending = db.doubleShot and UIParent:IsShown() or false
+    Snap(db.hideUI and not secondPending)
+end
+
+-- Called when the game reports a screenshot. Returns true when the addon's
+-- shot is complete.
+local function OnShotDone(succeeded)
+    if succeeded and secondPending then
+        secondPending = false
+        if not InCombatLockdown() then
+            Snap(true)
+            return false
+        end
+    end
+    secondPending = false
+    RestoreUI()
+    return true
 end
 
 local function Tick()
@@ -290,7 +331,11 @@ local function ShowStatus()
     else
         Print(L.STATUS_OFF)
     end
-    Print(db.hideUI and L.STATUS_HIDEUI_ON or L.STATUS_HIDEUI_OFF)
+    if db.doubleShot then
+        Print(L.STATUS_DOUBLE)
+    else
+        Print(db.hideUI and L.STATUS_HIDEUI_ON or L.STATUS_HIDEUI_OFF)
+    end
 end
 
 local function ShowHelp()
@@ -298,6 +343,7 @@ local function ShowHelp()
     print("  " .. L.HELP_STATUS)
     print("  " .. L.HELP_WINDOW)
     print("  " .. L.HELP_UI)
+    print("  " .. L.HELP_DOUBLE)
     print("  " .. L.HELP_TOGGLE)
     print("  " .. L.HELP_TEST)
     print("  " .. L.HELP_OPTIONS)
@@ -334,6 +380,15 @@ local function OnSlash(input)
             db.hideUI = not db.hideUI
         end
         Print(db.hideUI and L.HIDEUI_ON or L.HIDEUI_OFF)
+    elseif cmd == "double" then
+        if L.WORD_ON[arg] then
+            db.doubleShot = true
+        elseif L.WORD_OFF[arg] then
+            db.doubleShot = false
+        else
+            db.doubleShot = not db.doubleShot
+        end
+        Print(db.doubleShot and L.DOUBLE_ON or L.DOUBLE_OFF)
     elseif L.WORD_ON[cmd] then
         db.enabled = true
         Print(L.ENABLED)
@@ -421,10 +476,11 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
         end
     elseif event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then
         -- Announce after the shot, so the message is not in the picture.
-        local ours = shooting
-        RestoreUI()
-        if ours and event == "SCREENSHOT_SUCCEEDED" then
-            Print(L.SHOT_TAKEN)
+        if shooting then
+            local succeeded = event == "SCREENSHOT_SUCCEEDED"
+            if OnShotDone(succeeded) and succeeded then
+                Print(L.SHOT_TAKEN)
+            end
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         -- If combat started right during a shot, bring the interface back now.

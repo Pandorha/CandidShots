@@ -33,6 +33,10 @@ function ns.RegisterOptions(db)
         db, "boolean", L.OPT_HIDEUI, false)
     Settings.CreateCheckbox(category, hideUI, L.OPT_HIDEUI_TIP)
 
+    local double = Settings.RegisterAddOnSetting(category, "CandidShots_doubleShot", "doubleShot",
+        db, "boolean", L.OPT_DOUBLE, false)
+    Settings.CreateCheckbox(category, double, L.OPT_DOUBLE_TIP)
+
     local icon = Settings.RegisterProxySetting(category, "CandidShots_minimapIcon",
         Settings.VarType.Boolean, L.OPT_ICON, true,
         function()
