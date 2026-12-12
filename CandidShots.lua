@@ -120,21 +120,36 @@ local function CoversScreen(frame)
     return ok and result
 end
 
+-- Some of the game's windows (the shop, for example) are "forbidden": an addon
+-- may not ask them anything except whether they are forbidden. When the
+-- question cannot be asked, the frame is ignored.
+local function IsFrameShown(frame)
+    if type(frame) ~= "table" or not frame.IsShown then
+        return false
+    end
+    if frame.IsForbidden and frame:IsForbidden() then
+        return false
+    end
+    local ok, shown = pcall(function()
+        return frame:IsShown() == true
+    end)
+    return ok and shown
+end
+
 local function IsMenuOpen()
     for _, name in ipairs(FULLSCREEN_FRAMES) do
-        local frame = _G[name]
-        if frame and frame.IsShown and frame:IsShown() then
+        if IsFrameShown(_G[name]) then
             return true
         end
     end
     local map = WorldMapFrame
-    if map and map:IsShown() and map.IsMaximized and map:IsMaximized() then
+    if IsFrameShown(map) and map.IsMaximized and map:IsMaximized() then
         return true
     end
     -- Large windows that close with Escape (bags, journals, other addons...).
     for _, name in ipairs(UISpecialFrames or {}) do
         local frame = _G[name]
-        if frame and frame.IsVisible and CoversScreen(frame) then
+        if IsFrameShown(frame) and CoversScreen(frame) then
             return true
         end
     end
