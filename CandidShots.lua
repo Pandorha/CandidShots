@@ -9,7 +9,7 @@ local MIN_DELAY = 120
 local DEFAULTS = {
     enabled = true,
     windowHours = 3,
-    hideUI = true,
+    hideUI = false,
     -- Play time counted in the current window, in seconds (account-wide).
     elapsed = 0,
     -- When the shot is planned in the current window, in seconds.
