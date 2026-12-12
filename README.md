@@ -33,7 +33,7 @@ Settings are saved account-wide in `CandidShotsDB`.
 
 CandidShots also shows in display bars that read LibDataBroker (Bazooka, Titan Panel, ChocolateBar...) and as a minimap icon: left click opens the settings, right click takes a test screenshot.
 
-Embedded libraries, by their own authors: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0.
+CandidShots is released under the MIT license (see `LICENSE`). Embedded libraries, by their own authors and under their own terms: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0.
 
 ---
 
