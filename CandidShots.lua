@@ -287,6 +287,7 @@ local function ShowHelp()
     print("  " .. L.HELP_UI)
     print("  " .. L.HELP_TOGGLE)
     print("  " .. L.HELP_TEST)
+    print("  " .. L.HELP_OPTIONS)
 end
 
 local function OnSlash(input)
@@ -297,6 +298,10 @@ local function OnSlash(input)
         ShowHelp()
     elseif cmd == "help" or cmd == "aide" or cmd == "?" then
         ShowHelp()
+    elseif cmd == "options" or cmd == "config" or cmd == "menu" then
+        if ns.OpenOptions then
+            ns.OpenOptions()
+        end
     elseif L.CMD_WINDOW[cmd] then
         local hours = tonumber((arg:gsub(",", ".")))
         if not hours or hours < 0.5 or hours > 24 then
@@ -356,6 +361,13 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
         end
         if not db.target or db.target >= WindowSeconds() then
             NewWindow()
+        end
+        ns.NewWindow = NewWindow
+        if ns.RegisterOptions then
+            local ok, err = pcall(ns.RegisterOptions, db)
+            if not ok then
+                ReportError(err)
+            end
         end
         C_Timer.NewTicker(TICK, function()
             local ok, err = pcall(Tick)

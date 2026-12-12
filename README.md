@@ -17,6 +17,7 @@ World of Warcraft (Retail) addon that takes **one** random screenshot every few 
 | `/candid ui on` / `off` | Hide the interface during the shot, or not |
 | `/candid on` / `off` | Turn the addon on or off |
 | `/candid test` | Take a screenshot now, to check that it works |
+| `/candid options` | Open the settings window (also in Options > AddOns > CandidShots) |
 
 French commands also work: `/candid fenetre 3`, `/candid interface oui`.
 
