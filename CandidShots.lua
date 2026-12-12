@@ -267,6 +267,19 @@ local function Tick()
     if db.taken and db.elapsed >= WindowSeconds() then
         NewWindow()
     end
+    if ns.UpdateBroker then
+        ns.UpdateBroker()
+    end
+end
+
+-- /candid test, also used by a right click on the minimap icon.
+local function RunTest()
+    local reason = BlockReason()
+    if reason then
+        Print(L.TEST_BLOCKED:format(reason))
+    else
+        TakeShot()
+    end
 end
 
 local function ShowStatus()
@@ -288,6 +301,7 @@ local function ShowHelp()
     print("  " .. L.HELP_TOGGLE)
     print("  " .. L.HELP_TEST)
     print("  " .. L.HELP_OPTIONS)
+    print("  " .. L.HELP_ICON)
 end
 
 local function OnSlash(input)
@@ -327,12 +341,20 @@ local function OnSlash(input)
         db.enabled = false
         Print(L.DISABLED)
     elseif cmd == "test" then
-        local reason = BlockReason()
-        if reason then
-            Print(L.TEST_BLOCKED:format(reason))
+        RunTest()
+    elseif L.CMD_ICON[cmd] then
+        local show
+        if L.WORD_ON[arg] then
+            show = true
+        elseif L.WORD_OFF[arg] then
+            show = false
         else
-            TakeShot()
+            show = db.minimap.hide == true
         end
+        if ns.SetMinimapIcon then
+            ns.SetMinimapIcon(show)
+        end
+        Print(show and L.ICON_ON or L.ICON_OFF)
     else
         Print(L.UNKNOWN)
         ShowHelp()
@@ -362,7 +384,20 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
         if not db.target or db.target >= WindowSeconds() then
             NewWindow()
         end
+        if type(db.minimap) ~= "table" then
+            db.minimap = {}
+        end
         ns.NewWindow = NewWindow
+        ns.RunTest = RunTest
+        ns.Print = Print
+        ns.FormatDuration = FormatDuration
+        ns.WindowSeconds = WindowSeconds
+        if ns.RegisterBroker then
+            local ok, err = pcall(ns.RegisterBroker, db)
+            if not ok then
+                ReportError(err)
+            end
+        end
         if ns.RegisterOptions then
             local ok, err = pcall(ns.RegisterOptions, db)
             if not ok then

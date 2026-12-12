@@ -3,9 +3,15 @@
 ## Notes: Takes one random screenshot every few hours of play, to capture everyday moments you'd never think to save.
 ## Notes-frFR: Prend une seule capture d'écran au hasard toutes les quelques heures de jeu, pour garder les moments ordinaires qu'on ne pense jamais à sauvegarder.
 ## Author: Pandorha
-## Version: 1.1.0
+## Version: 1.2.0
 ## SavedVariables: CandidShotsDB
+
+Libs\LibStub.lua
+Libs\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0.lua
 
 Locales.lua
 CandidShots.lua
 Options.lua
+Broker.lua

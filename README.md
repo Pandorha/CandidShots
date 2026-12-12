@@ -18,10 +18,15 @@ World of Warcraft (Retail) addon that takes **one** random screenshot every few 
 | `/candid on` / `off` | Turn the addon on or off |
 | `/candid test` | Take a screenshot now, to check that it works |
 | `/candid options` | Open the settings window (also in Options > AddOns > CandidShots) |
+| `/candid icon on` / `off` | Show or hide the minimap icon (`/candid icone` in French) |
 
 French commands also work: `/candid fenetre 3`, `/candid interface oui`.
 
 Settings are saved account-wide in `CandidShotsDB`.
+
+CandidShots also shows in display bars that read LibDataBroker (Bazooka, Titan Panel, ChocolateBar...) and as a minimap icon: left click opens the settings, right click takes a test screenshot.
+
+Embedded libraries, by their own authors: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0.
 
 ---
 

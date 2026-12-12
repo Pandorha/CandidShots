@@ -33,6 +33,18 @@ function ns.RegisterOptions(db)
         db, "boolean", L.OPT_HIDEUI, false)
     Settings.CreateCheckbox(category, hideUI, L.OPT_HIDEUI_TIP)
 
+    local icon = Settings.RegisterProxySetting(category, "CandidShots_minimapIcon",
+        Settings.VarType.Boolean, L.OPT_ICON, true,
+        function()
+            return not db.minimap.hide
+        end,
+        function(value)
+            if ns.SetMinimapIcon then
+                ns.SetMinimapIcon(value)
+            end
+        end)
+    Settings.CreateCheckbox(category, icon, L.OPT_ICON_TIP)
+
     Settings.RegisterAddOnCategory(category)
 end
 
