@@ -64,9 +64,46 @@ local function NewWindow()
     db.target = math.random(math.min(MIN_DELAY, length - 1), length - 1)
 end
 
+-- UnitIsAFK("player") gave false positives in game, so the AFK state is
+-- followed from the game's own "You are now AFK" / "You are no longer AFK"
+-- system messages instead.
+local afk = false
+
+local function FormatToPattern(text)
+    text = text:gsub("[%(%)%.%+%-%*%?%[%]%^%$]", "%%%0")
+    return "^" .. text:gsub("%%s", ".*") .. "$"
+end
+
+local AFK_ON, AFK_OFF = {}, {}
+for _, key in ipairs({ "MARKED_AFK", "MARKED_AFK_MESSAGE" }) do
+    if type(_G[key]) == "string" then
+        table.insert(AFK_ON, FormatToPattern(_G[key]))
+    end
+end
+if type(CLEARED_AFK) == "string" then
+    table.insert(AFK_OFF, FormatToPattern(CLEARED_AFK))
+end
+
+local function OnSystemMessage(msg)
+    if type(msg) ~= "string" or (issecretvalue and issecretvalue(msg)) then
+        return
+    end
+    for _, pattern in ipairs(AFK_ON) do
+        if msg:match(pattern) then
+            afk = true
+            return
+        end
+    end
+    for _, pattern in ipairs(AFK_OFF) do
+        if msg:match(pattern) then
+            afk = false
+            return
+        end
+    end
+end
+
 local function IsAFK()
-    local ok, afk = pcall(UnitIsAFK, "player")
-    return ok and afk == true
+    return afk
 end
 
 -- True when a frame is shown and covers at least half of the screen.
@@ -247,6 +284,8 @@ frame:RegisterEvent("LOADING_SCREEN_DISABLED")
 frame:RegisterEvent("SCREENSHOT_SUCCEEDED")
 frame:RegisterEvent("SCREENSHOT_FAILED")
 frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+frame:RegisterEvent("CHAT_MSG_SYSTEM")
 
 frame:SetScript("OnEvent", function(_, event, arg1, arg2)
     if event == "ADDON_LOADED" and arg1 == ADDON then
@@ -283,6 +322,11 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
             UIParent:Show()
             uiWasHidden = false
         end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        -- Entering combat always ends AFK.
+        afk = false
+    elseif event == "CHAT_MSG_SYSTEM" then
+        pcall(OnSystemMessage, arg1)
     end
 end)
 
