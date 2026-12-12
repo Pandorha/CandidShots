@@ -158,6 +158,23 @@ end
 
 -- Last Lua error met by a check, shown by /candid test.
 local lastError
+local reported = {}
+
+-- Sends an error caught by the addon to the game's error handler, so that
+-- BugSack/BugGrabber (or the game's error window) record it, with its line,
+-- ready to copy. Each different error is sent once per session.
+local function ReportError(err)
+    lastError = err
+    local text = tostring(err)
+    if reported[text] then
+        return
+    end
+    reported[text] = true
+    local handler = geterrorhandler and geterrorhandler()
+    if handler then
+        pcall(handler, "CandidShots: " .. text)
+    end
+end
 
 -- Runs a check and returns true only if it plainly says yes. An error (for
 -- example a protected frame or a "secret" value) counts as no.
@@ -166,7 +183,7 @@ local function Check(fn)
         return fn() and true or false
     end)
     if not ok then
-        lastError = result
+        ReportError(result)
         return false
     end
     return result
@@ -339,7 +356,10 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
             NewWindow()
         end
         C_Timer.NewTicker(TICK, function()
-            pcall(Tick)
+            local ok, err = pcall(Tick)
+            if not ok then
+                ReportError(err)
+            end
         end)
         frame:UnregisterEvent("ADDON_LOADED")
     elseif event == "LOADING_SCREEN_ENABLED" then
@@ -379,7 +399,7 @@ SlashCmdList.CANDIDSHOTS = function(input)
     lastError = nil
     local ok, err = pcall(OnSlash, input)
     if not ok then
-        lastError = err
+        ReportError(err)
     end
     if lastError then
         Print("|cffff6060" .. L.ERROR .. "|r " .. tostring(lastError))
