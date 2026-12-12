@@ -1,0 +1,291 @@
+local ADDON, ns = ...
+local L = ns.L
+
+-- How often the addon checks the clock, in seconds.
+local TICK = 10
+-- The shot is never planned in the first minutes of a window.
+local MIN_DELAY = 120
+
+local DEFAULTS = {
+    enabled = true,
+    windowHours = 3,
+    hideUI = true,
+    -- Play time counted in the current window, in seconds (account-wide).
+    elapsed = 0,
+    -- When the shot is planned in the current window, in seconds.
+    target = nil,
+    -- Whether this window's shot has been taken.
+    taken = false,
+}
+
+local db
+local loading = true
+local shooting = false
+local uiWasHidden = false
+local lastTick
+
+-- Windows that cover the screen. Names that do not exist in this version of
+-- the game are simply ignored.
+local FULLSCREEN_FRAMES = {
+    "GameMenuFrame",
+    "SettingsPanel",
+    "EditModeManagerFrame",
+    "CinematicFrame",
+    "MovieFrame",
+    "StoreFrame",
+    "CatalogShopFrame",
+    "SplashFrame",
+}
+
+local function Print(msg)
+    print("|cff66ccffCandidShots|r : " .. msg)
+end
+
+local function FormatDuration(seconds)
+    local minutes = math.floor(seconds / 60 + 0.5)
+    if minutes < 60 then
+        return L.MINUTES:format(minutes)
+    end
+    local h, m = math.floor(minutes / 60), minutes % 60
+    if m == 0 then
+        return L.HOURS:format(h)
+    end
+    return L.HOURS_MIN:format(h, m)
+end
+
+local function WindowSeconds()
+    return db.windowHours * 3600
+end
+
+local function NewWindow()
+    local length = math.floor(WindowSeconds())
+    db.elapsed = 0
+    db.taken = false
+    db.target = math.random(math.min(MIN_DELAY, length - 1), length - 1)
+end
+
+local function IsAFK()
+    local ok, afk = pcall(UnitIsAFK, "player")
+    return ok and afk == true
+end
+
+-- True when a frame is shown and covers at least half of the screen.
+local function CoversScreen(frame)
+    local ok, result = pcall(function()
+        if not frame:IsVisible() then
+            return false
+        end
+        local w, h = frame:GetWidth(), frame:GetHeight()
+        local fs, us = frame:GetEffectiveScale(), UIParent:GetEffectiveScale()
+        local screen = UIParent:GetWidth() * UIParent:GetHeight() * us * us
+        return screen > 0 and (w * h * fs * fs) / screen >= 0.5
+    end)
+    return ok and result
+end
+
+local function IsMenuOpen()
+    for _, name in ipairs(FULLSCREEN_FRAMES) do
+        local frame = _G[name]
+        if frame and frame.IsShown and frame:IsShown() then
+            return true
+        end
+    end
+    local map = WorldMapFrame
+    if map and map:IsShown() and map.IsMaximized and map:IsMaximized() then
+        return true
+    end
+    -- Large windows that close with Escape (bags, journals, other addons...).
+    for _, name in ipairs(UISpecialFrames or {}) do
+        local frame = _G[name]
+        if frame and frame.IsVisible and CoversScreen(frame) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Returns nil when a screenshot can be taken now, or the reason why not.
+local function BlockReason()
+    if shooting then
+        return L.REASON_BUSY
+    end
+    if loading then
+        return L.REASON_LOADING
+    end
+    if IsAFK() then
+        return L.REASON_AFK
+    end
+    if (InCinematic and InCinematic()) or (IsInCinematicScene and IsInCinematicScene()) then
+        return L.REASON_CINEMATIC
+    end
+    if IsMenuOpen() then
+        return L.REASON_MENU
+    end
+    if db.hideUI and UIParent:IsShown() and InCombatLockdown() then
+        return L.REASON_COMBAT
+    end
+    return nil
+end
+
+local function RestoreUI()
+    if not shooting then
+        return
+    end
+    shooting = false
+    -- In combat the interface cannot be shown again: PLAYER_REGEN_ENABLED does it.
+    if uiWasHidden and not InCombatLockdown() then
+        UIParent:Show()
+        uiWasHidden = false
+    end
+end
+
+local function TakeShot()
+    shooting = true
+    uiWasHidden = false
+    if db.hideUI and UIParent:IsShown() then
+        UIParent:Hide()
+        uiWasHidden = true
+    end
+    -- Wait a moment so the game draws a frame without the interface.
+    C_Timer.After(0.2, function()
+        Screenshot()
+        -- Safety net, in case the game never reports the result.
+        C_Timer.After(3, RestoreUI)
+    end)
+end
+
+local function Tick()
+    local now = GetTime()
+    local dt = now - (lastTick or now)
+    lastTick = now
+    if not db.enabled or loading then
+        return
+    end
+    -- Only active play time counts, not time spent AFK.
+    if not IsAFK() and dt > 0 and dt < TICK * 3 then
+        db.elapsed = db.elapsed + dt
+    end
+    if not db.taken and db.elapsed >= db.target and not BlockReason() then
+        db.taken = true
+        TakeShot()
+    end
+    -- A new window starts only once this one's shot has been taken, so a
+    -- window never ends without its screenshot.
+    if db.taken and db.elapsed >= WindowSeconds() then
+        NewWindow()
+    end
+end
+
+local function ShowStatus()
+    if db.enabled then
+        Print(L.STATUS_ON:format(FormatDuration(WindowSeconds())))
+        Print(L.STATUS_PROGRESS:format(FormatDuration(db.elapsed), FormatDuration(WindowSeconds())))
+        Print(db.taken and L.STATUS_TAKEN or L.STATUS_WAITING)
+    else
+        Print(L.STATUS_OFF)
+    end
+    Print(db.hideUI and L.STATUS_HIDEUI_ON or L.STATUS_HIDEUI_OFF)
+end
+
+local function ShowHelp()
+    Print(L.HELP)
+    print("  " .. L.HELP_STATUS)
+    print("  " .. L.HELP_WINDOW)
+    print("  " .. L.HELP_UI)
+    print("  " .. L.HELP_TOGGLE)
+    print("  " .. L.HELP_TEST)
+end
+
+local function OnSlash(input)
+    local cmd, arg = strtrim(input or ""):lower():match("^(%S*)%s*(.-)$")
+    if cmd == "" then
+        ShowStatus()
+        print(" ")
+        ShowHelp()
+    elseif L.CMD_WINDOW[cmd] then
+        local hours = tonumber((arg:gsub(",", ".")))
+        if not hours or hours < 0.5 or hours > 24 then
+            Print(L.WINDOW_BAD)
+            return
+        end
+        db.windowHours = hours
+        NewWindow()
+        Print(L.WINDOW_SET:format(FormatDuration(WindowSeconds())))
+    elseif L.CMD_UI[cmd] then
+        if L.WORD_ON[arg] then
+            db.hideUI = true
+        elseif L.WORD_OFF[arg] then
+            db.hideUI = false
+        else
+            db.hideUI = not db.hideUI
+        end
+        Print(db.hideUI and L.HIDEUI_ON or L.HIDEUI_OFF)
+    elseif L.WORD_ON[cmd] then
+        db.enabled = true
+        Print(L.ENABLED)
+    elseif L.WORD_OFF[cmd] then
+        db.enabled = false
+        Print(L.DISABLED)
+    elseif cmd == "test" then
+        local reason = BlockReason()
+        if reason then
+            Print(L.TEST_BLOCKED:format(reason))
+        else
+            TakeShot()
+        end
+    else
+        Print(L.UNKNOWN)
+        ShowHelp()
+    end
+end
+
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("ADDON_LOADED")
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+frame:RegisterEvent("LOADING_SCREEN_ENABLED")
+frame:RegisterEvent("LOADING_SCREEN_DISABLED")
+frame:RegisterEvent("SCREENSHOT_SUCCEEDED")
+frame:RegisterEvent("SCREENSHOT_FAILED")
+frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+
+frame:SetScript("OnEvent", function(_, event, arg1, arg2)
+    if event == "ADDON_LOADED" and arg1 == ADDON then
+        CandidShotsDB = CandidShotsDB or {}
+        db = CandidShotsDB
+        for key, value in pairs(DEFAULTS) do
+            if db[key] == nil then
+                db[key] = value
+            end
+        end
+        if not db.target or db.target >= WindowSeconds() then
+            NewWindow()
+        end
+        C_Timer.NewTicker(TICK, Tick)
+        frame:UnregisterEvent("ADDON_LOADED")
+    elseif event == "LOADING_SCREEN_ENABLED" then
+        loading = true
+    elseif event == "LOADING_SCREEN_DISABLED" or event == "PLAYER_ENTERING_WORLD" then
+        loading = false
+        lastTick = GetTime()
+        if event == "PLAYER_ENTERING_WORLD" and (arg1 or arg2) then
+            Print(L.LOADED)
+        end
+    elseif event == "SCREENSHOT_SUCCEEDED" or event == "SCREENSHOT_FAILED" then
+        -- Announce after the shot, so the message is not in the picture.
+        local ours = shooting
+        RestoreUI()
+        if ours and event == "SCREENSHOT_SUCCEEDED" then
+            Print(L.SHOT_TAKEN)
+        end
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        -- If combat started right during a shot, bring the interface back now.
+        if uiWasHidden and not UIParent:IsShown() then
+            UIParent:Show()
+            uiWasHidden = false
+        end
+    end
+end)
+
+SLASH_CANDIDSHOTS1 = "/candid"
+SLASH_CANDIDSHOTS2 = "/candidshots"
+SlashCmdList.CANDIDSHOTS = OnSlash

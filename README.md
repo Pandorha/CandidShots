@@ -1,0 +1,30 @@
+# CandidShots
+
+World of Warcraft (Retail) addon that takes **one** random screenshot every few hours of play, to capture everyday moments you'd never think to save.
+
+- One screenshot per window of play time (3 hours by default), at a random moment inside the window.
+- Only active play time counts: time spent AFK does not.
+- No screenshot while AFK, on a loading screen, during a cinematic, or while a menu or a full-screen window is open.
+- Optionally hides the interface for the shot (on by default).
+
+## Commands
+
+| Command | Effect |
+| --- | --- |
+| `/candid` | Show the settings and the help |
+| `/candid window 3` | One screenshot every 3 hours of play (0.5 to 24) |
+| `/candid ui on` / `off` | Hide the interface during the shot, or not |
+| `/candid on` / `off` | Turn the addon on or off |
+| `/candid test` | Take a screenshot now, to check that it works |
+
+French commands also work: `/candid fenetre 3`, `/candid interface oui`.
+
+Settings are saved account-wide in `CandidShotsDB`.
+
+---
+
+## En français
+
+Addon qui prend **une seule** capture d'écran à un moment au hasard dans chaque fenêtre de quelques heures de jeu (3 heures par défaut), pour garder les moments ordinaires qu'on ne pense jamais à sauvegarder. Rien n'est pris quand vous êtes absent (AFK), sur un écran de chargement, pendant une cinématique ou quand un menu ou une fenêtre plein écran est ouvert. L'interface peut être cachée pendant la capture.
+
+Tapez `/candid` en jeu pour voir les réglages.
