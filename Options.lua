@@ -37,6 +37,10 @@ function ns.RegisterOptions(db)
         db, "boolean", L.OPT_DOUBLE, false)
     Settings.CreateCheckbox(category, double, L.OPT_DOUBLE_TIP)
 
+    local skipAFK = Settings.RegisterAddOnSetting(category, "CandidShots_skipAFK", "skipAFK",
+        db, "boolean", L.OPT_SKIPAFK, false)
+    Settings.CreateCheckbox(category, skipAFK, L.OPT_SKIPAFK_TIP)
+
     local icon = Settings.RegisterProxySetting(category, "CandidShots_minimapIcon",
         Settings.VarType.Boolean, L.OPT_ICON, true,
         function()

@@ -12,6 +12,9 @@ local DEFAULTS = {
     hideUI = false,
     -- Two shots in a row: one with the interface, one without.
     doubleShot = false,
+    -- When true, time spent AFK does not count and no shot is taken while AFK.
+    -- Off by default: the shot can happen while AFK.
+    skipAFK = false,
     -- Play time counted in the current window, in seconds (account-wide).
     elapsed = 0,
     -- When the shot is planned in the current window, in seconds.
@@ -106,6 +109,11 @@ end
 
 local function IsAFK()
     return afk
+end
+
+-- True when being AFK should pause the addon (the "pause while AFK" option).
+local function AFKPauses()
+    return db.skipAFK and IsAFK()
 end
 
 -- True when a frame is shown and covers at least half of the screen.
@@ -207,7 +215,7 @@ local function BlockReason()
     if loading then
         return L.REASON_LOADING
     end
-    if IsAFK() then
+    if AFKPauses() then
         return L.REASON_AFK
     end
     if Check(InCinematicNow) then
@@ -295,8 +303,8 @@ local function Tick()
     if not db.enabled or loading then
         return
     end
-    -- Only active play time counts, not time spent AFK.
-    if not IsAFK() and dt > 0 and dt < TICK * 3 then
+    -- With the "pause while AFK" option, time spent AFK does not count.
+    if not AFKPauses() and dt > 0 and dt < TICK * 3 then
         db.elapsed = db.elapsed + dt
     end
     if not db.taken and db.elapsed >= db.target and not BlockReason() then
@@ -336,6 +344,7 @@ local function ShowStatus()
     else
         Print(db.hideUI and L.STATUS_HIDEUI_ON or L.STATUS_HIDEUI_OFF)
     end
+    Print(db.skipAFK and L.STATUS_AFK_SKIP or L.STATUS_AFK_ALLOW)
 end
 
 local function ShowHelp()
@@ -344,6 +353,7 @@ local function ShowHelp()
     print("  " .. L.HELP_WINDOW)
     print("  " .. L.HELP_UI)
     print("  " .. L.HELP_DOUBLE)
+    print("  " .. L.HELP_AFK)
     print("  " .. L.HELP_TOGGLE)
     print("  " .. L.HELP_TEST)
     print("  " .. L.HELP_OPTIONS)
@@ -389,6 +399,16 @@ local function OnSlash(input)
             db.doubleShot = not db.doubleShot
         end
         Print(db.doubleShot and L.DOUBLE_ON or L.DOUBLE_OFF)
+    elseif cmd == "afk" then
+        -- "/candid afk on" means: shots allowed while AFK.
+        if L.WORD_ON[arg] then
+            db.skipAFK = false
+        elseif L.WORD_OFF[arg] then
+            db.skipAFK = true
+        else
+            db.skipAFK = not db.skipAFK
+        end
+        Print(db.skipAFK and L.AFK_SKIP or L.AFK_ALLOW)
     elseif L.WORD_ON[cmd] then
         db.enabled = true
         Print(L.ENABLED)
