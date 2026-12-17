@@ -287,7 +287,22 @@ local function OnShotDone(succeeded)
     if succeeded and secondPending then
         secondPending = false
         if not InCombatLockdown() then
-            Snap(true)
+            -- The game names screenshots after the time to the second
+            -- (WoWScrnShot_YYYYMMDD_HHMMSS): a second shot within the same
+            -- second overwrites the first one. Wait a bit more than a second.
+            shotId = shotId + 1
+            local id = shotId
+            C_Timer.After(1.2, function()
+                if id ~= shotId then
+                    return
+                end
+                if InCombatLockdown() then
+                    RestoreUI()
+                    Print(L.SHOT_TAKEN)
+                else
+                    Snap(true)
+                end
+            end)
             return false
         end
     end
