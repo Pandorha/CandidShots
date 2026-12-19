@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Now also works in World of Warcraft: Forever. Settings and play time are separate from Retail.
+
 ## 1.4.3
 
 - The countdown now starts again right after each screenshot. Before, up to almost 6 hours of play could pass between two screenshots with the default settings.

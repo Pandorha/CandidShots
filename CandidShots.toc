@@ -1,9 +1,9 @@
-## Interface: 120107
+## Interface: 120107, 16001
 ## Title: CandidShots
 ## Notes: Takes one random screenshot every few hours of play, to capture everyday moments you'd never think to save.
 ## Notes-frFR: Prend une seule capture d'écran au hasard toutes les quelques heures de jeu, pour garder les moments ordinaires qu'on ne pense jamais à sauvegarder.
 ## Author: Pandorha
-## Version: 1.4.3
+## Version: 1.5.0
 ## X-Curse-Project-ID: 1880600
 ## SavedVariables: CandidShotsDB
 
