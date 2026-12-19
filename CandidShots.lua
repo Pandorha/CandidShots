@@ -15,12 +15,10 @@ local DEFAULTS = {
     -- When true, time spent AFK does not count and no shot is taken while AFK.
     -- Off by default: the shot can happen while AFK.
     skipAFK = false,
-    -- Play time counted in the current window, in seconds (account-wide).
+    -- Play time counted since the last shot, in seconds (account-wide).
     elapsed = 0,
-    -- When the shot is planned in the current window, in seconds.
+    -- How much play time must pass before the next shot, in seconds.
     target = nil,
-    -- Whether this window's shot has been taken.
-    taken = false,
 }
 
 local db
@@ -62,11 +60,14 @@ local function WindowSeconds()
     return db.windowHours * 3600
 end
 
-local function NewWindow()
+-- Plans the next shot. After a shot, the next one comes between half a window
+-- and a full window later: never too close, and never more than one window of
+-- play without a shot.
+local function NewWindow(afterShot)
     local length = math.floor(WindowSeconds())
+    local first = afterShot and math.floor(length / 2) or math.min(MIN_DELAY, length - 1)
     db.elapsed = 0
-    db.taken = false
-    db.target = math.random(math.min(MIN_DELAY, length - 1), length - 1)
+    db.target = math.random(first, length - 1)
 end
 
 -- UnitIsAFK("player") gave false positives in game, so the AFK state is
@@ -322,14 +323,9 @@ local function Tick()
     if not AFKPauses() and dt > 0 and dt < TICK * 3 then
         db.elapsed = db.elapsed + dt
     end
-    if not db.taken and db.elapsed >= db.target and not BlockReason() then
-        db.taken = true
+    if db.elapsed >= db.target and not BlockReason() then
+        NewWindow(true)
         TakeShot()
-    end
-    -- A new window starts only once this one's shot has been taken, so a
-    -- window never ends without its screenshot.
-    if db.taken and db.elapsed >= WindowSeconds() then
-        NewWindow()
     end
     if ns.UpdateBroker then
         ns.UpdateBroker()
@@ -350,7 +346,6 @@ local function ShowStatus()
     if db.enabled then
         Print(L.STATUS_ON:format(FormatDuration(WindowSeconds())))
         Print(L.STATUS_PROGRESS:format(FormatDuration(db.elapsed), FormatDuration(WindowSeconds())))
-        Print(db.taken and L.STATUS_TAKEN or L.STATUS_WAITING)
     else
         Print(L.STATUS_OFF)
     end
@@ -473,7 +468,14 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
         end
         if not db.target or db.target >= WindowSeconds() then
             NewWindow()
+        elseif db.taken then
+            -- Up to 1.4.2 a window ran to its end after its shot. Keep the
+            -- play time counted since that shot, and plan the next one.
+            local sinceShot = math.max(0, db.elapsed - db.target)
+            NewWindow(true)
+            db.elapsed = sinceShot
         end
+        db.taken = nil
         if type(db.minimap) ~= "table" then
             db.minimap = {}
         end
