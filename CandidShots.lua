@@ -44,7 +44,7 @@ local FULLSCREEN_FRAMES = {
 }
 
 local function Print(msg)
-    print("|cff66ccffCandidShots|r : " .. msg)
+    print("|cff66ccffCandidShots|r" .. L.COLON .. msg)
 end
 
 local function FormatDuration(seconds)

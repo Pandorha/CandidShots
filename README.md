@@ -12,12 +12,12 @@ World of Warcraft (Retail) addon that takes **one** random screenshot every few 
 
 ## Install
 
-- **CurseForge:** install CandidShots from the CurseForge app, and updates come on their own.
+- **CurseForge:** install CandidShots from the CurseForge app, and updates are automatic.
 - **By hand:** download `CandidShots-vX.Y.Z.zip` from the [latest release](https://github.com/Pandorha/CandidShots/releases/latest) (not the green "Code" button), unzip it into `World of Warcraft\_retail_\Interface\AddOns`, then restart the game.
 
 ## Commands
 
-`/candidshots` works too, in place of `/candid`.
+`/candidshots` also works in place of `/candid`.
 
 | Command | Effect |
 | --- | --- |
@@ -57,7 +57,7 @@ CandidShots is released under the MIT license (see `LICENSE`). Embedded librarie
 
 ## En français
 
-Addon pour World of Warcraft (Retail) qui prend **une seule** capture d'écran à un moment au hasard dans chaque fenêtre de quelques heures de jeu, pour garder les moments ordinaires qu'on ne pense jamais à sauvegarder.
+Addon pour World of Warcraft (Retail) qui prend **une seule** capture d'écran à un moment au hasard toutes les quelques heures de jeu, pour garder les moments ordinaires qu'on ne pense jamais à sauvegarder.
 
 - Après chaque capture, la suivante vient à un moment au hasard, entre 1 et 3 heures de jeu plus tard par défaut. Les deux limites se règlent (voir « Choisir les écarts »). Le temps de jeu s'additionne d'une session à l'autre.
 - Par défaut, la capture peut aussi se faire quand vous êtes absent (AFK). Avec l'option « Pause pendant l'absence (AFK) », le temps AFK ne compte pas et aucune capture n'est prise en AFK.
