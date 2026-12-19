@@ -3,12 +3,15 @@ local L = ns.L
 
 -- How often the addon checks the clock, in seconds.
 local TICK = 10
--- The shot is never planned in the first minutes of a window.
+-- Two shots are never planned closer than this, in seconds, even with a
+-- minimum gap of 0.
 local MIN_DELAY = 120
 
 local DEFAULTS = {
     enabled = true,
+    -- Longest and shortest play time between two shots, in hours.
     windowHours = 3,
+    minHours = 1,
     hideUI = false,
     -- Two shots in a row: one with the interface, one without.
     doubleShot = false,
@@ -60,14 +63,17 @@ local function WindowSeconds()
     return db.windowHours * 3600
 end
 
--- Plans the next shot. After a shot, the next one comes between half a window
--- and a full window later: never too close, and never more than one window of
--- play without a shot.
-local function NewWindow(afterShot)
-    local length = math.floor(WindowSeconds())
-    local first = afterShot and math.floor(length / 2) or math.min(MIN_DELAY, length - 1)
-    db.elapsed = 0
-    db.target = math.random(first, length - 1)
+-- The minimum gap really used: never above the maximum, never below MIN_DELAY.
+local function MinSeconds()
+    return math.max(MIN_DELAY, math.min(db.minHours * 3600, WindowSeconds()))
+end
+
+-- Draws the moment of the next shot, between the minimum and the maximum gap.
+-- The play time already counted since the last shot is kept.
+local function PlanShot()
+    local last = math.floor(WindowSeconds()) - 1
+    local first = math.max(math.floor(MinSeconds()), math.floor(db.elapsed))
+    db.target = math.random(math.min(first, last), last)
 end
 
 -- UnitIsAFK("player") gave false positives in game, so the AFK state is
@@ -324,7 +330,8 @@ local function Tick()
         db.elapsed = db.elapsed + dt
     end
     if db.elapsed >= db.target and not BlockReason() then
-        NewWindow(true)
+        db.elapsed = 0
+        PlanShot()
         TakeShot()
     end
     if ns.UpdateBroker then
@@ -342,10 +349,16 @@ local function RunTest()
     end
 end
 
+-- Prints a text with the minimum, maximum and average gap between two shots.
+local function PrintGaps(text)
+    local min, max = MinSeconds(), WindowSeconds()
+    Print(text:format(FormatDuration(min), FormatDuration(max), FormatDuration((min + max) / 2)))
+end
+
 local function ShowStatus()
     if db.enabled then
-        Print(L.STATUS_ON:format(FormatDuration(WindowSeconds())))
-        Print(L.STATUS_PROGRESS:format(FormatDuration(db.elapsed), FormatDuration(WindowSeconds())))
+        PrintGaps(L.STATUS_ON)
+        Print(L.STATUS_PROGRESS:format(FormatDuration(db.elapsed)))
     else
         Print(L.STATUS_OFF)
     end
@@ -361,6 +374,7 @@ local function ShowHelp()
     Print(L.HELP)
     print("  " .. L.HELP_STATUS)
     print("  " .. L.HELP_WINDOW)
+    print("  " .. L.HELP_MIN)
     print("  " .. L.HELP_UI)
     print("  " .. L.HELP_DOUBLE)
     print("  " .. L.HELP_AFK)
@@ -389,8 +403,17 @@ local function OnSlash(input)
             return
         end
         db.windowHours = hours
-        NewWindow()
-        Print(L.WINDOW_SET:format(FormatDuration(WindowSeconds())))
+        PlanShot()
+        PrintGaps(L.GAPS_SET)
+    elseif cmd == "min" or cmd == "minimum" then
+        local hours = tonumber((arg:gsub(",", ".")))
+        if not hours or hours < 0 or hours > db.windowHours then
+            Print(L.MIN_BAD:format(FormatDuration(WindowSeconds())))
+            return
+        end
+        db.minHours = hours
+        PlanShot()
+        PrintGaps(L.GAPS_SET)
     elseif L.CMD_UI[cmd] then
         if L.WORD_ON[arg] then
             db.hideUI = true
@@ -467,19 +490,18 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
             end
         end
         if not db.target or db.target >= WindowSeconds() then
-            NewWindow()
+            PlanShot()
         elseif db.taken then
             -- Up to 1.4.2 a window ran to its end after its shot. Keep the
             -- play time counted since that shot, and plan the next one.
-            local sinceShot = math.max(0, db.elapsed - db.target)
-            NewWindow(true)
-            db.elapsed = sinceShot
+            db.elapsed = math.max(0, db.elapsed - db.target)
+            PlanShot()
         end
         db.taken = nil
         if type(db.minimap) ~= "table" then
             db.minimap = {}
         end
-        ns.NewWindow = NewWindow
+        ns.PlanShot = PlanShot
         ns.RunTest = RunTest
         ns.Print = Print
         ns.FormatDuration = FormatDuration

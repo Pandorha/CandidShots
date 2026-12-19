@@ -3,6 +3,21 @@ local L = ns.L
 
 local category
 
+-- A slider in half hours, from the given value up to 24 hours.
+local function HoursSlider(from)
+    local options = Settings.CreateSliderOptions(from, 24, 0.5)
+    options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+        return L.OPT_HOURS:format((("%.1f"):format(value):gsub("%.0$", "")))
+    end)
+    return options
+end
+
+local function Replan()
+    if ns.PlanShot then
+        ns.PlanShot()
+    end
+end
+
 -- Builds the CandidShots page in Options > AddOns, with the game's own
 -- Settings API. The page reads and writes the same CandidShotsDB as the
 -- /candid commands.
@@ -18,16 +33,13 @@ function ns.RegisterOptions(db)
 
     local window = Settings.RegisterAddOnSetting(category, "CandidShots_windowHours", "windowHours",
         db, "number", L.OPT_WINDOW, 3)
-    local options = Settings.CreateSliderOptions(0.5, 24, 0.5)
-    options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
-        return L.OPT_HOURS:format((("%.1f"):format(value):gsub("%.0$", "")))
-    end)
-    Settings.CreateSlider(category, window, options, L.OPT_WINDOW_TIP)
-    window:SetValueChangedCallback(function()
-        if ns.NewWindow then
-            ns.NewWindow()
-        end
-    end)
+    Settings.CreateSlider(category, window, HoursSlider(0.5), L.OPT_WINDOW_TIP)
+    window:SetValueChangedCallback(Replan)
+
+    local minimum = Settings.RegisterAddOnSetting(category, "CandidShots_minHours", "minHours",
+        db, "number", L.OPT_MIN, 1)
+    Settings.CreateSlider(category, minimum, HoursSlider(0), L.OPT_MIN_TIP)
+    minimum:SetValueChangedCallback(Replan)
 
     local hideUI = Settings.RegisterAddOnSetting(category, "CandidShots_hideUI", "hideUI",
         db, "boolean", L.OPT_HIDEUI, false)
