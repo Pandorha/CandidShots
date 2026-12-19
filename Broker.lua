@@ -11,6 +11,10 @@ local function BrokerText()
     if not db.enabled then
         return L.BROKER_OFF
     end
+    local left = ns.DebugTimeLeft()
+    if left then
+        return "-" .. left
+    end
     return ns.FormatDuration(db.elapsed) .. " / " .. ns.FormatDuration(ns.WindowSeconds())
 end
 
@@ -56,6 +60,10 @@ function ns.RegisterBroker(savedDB)
             if db.enabled then
                 tooltip:AddDoubleLine(L.TIP_PROGRESS,
                     ns.FormatDuration(db.elapsed) .. " / " .. ns.FormatDuration(ns.WindowSeconds()), 1, 1, 1, 1, 1, 1)
+                local left = ns.DebugTimeLeft()
+                if left then
+                    tooltip:AddDoubleLine(L.TIP_LEFT_DEBUG, left, 1, 0.6, 0, 1, 0.6, 0)
+                end
             else
                 tooltip:AddLine(L.STATUS_OFF, 1, 1, 1, true)
             end

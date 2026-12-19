@@ -76,6 +76,39 @@ local function PlanShot()
     db.target = math.random(math.min(first, last), last)
 end
 
+-- Debug mode: says in the chat what the addon normally keeps secret. Not
+-- saved, so it ends with a /reload or a logout.
+local debugMode = false
+-- Why the shot that is due was last held back, to say it only once.
+local lastDelay
+
+local function Debug(msg)
+    if debugMode then
+        Print("|cffff9900[debug]|r " .. msg)
+    end
+end
+
+local function FormatClock(seconds)
+    seconds = math.max(0, math.ceil(seconds))
+    return ("%d:%02d:%02d"):format(math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+end
+
+local function DebugNext()
+    Debug(L.DEBUG_NEXT:format(FormatClock(db.elapsed), FormatClock(db.target),
+        FormatClock(db.target - db.elapsed)))
+end
+
+-- Play time left before the next shot, or nil when debug mode is off.
+function ns.DebugTimeLeft()
+    return debugMode and FormatClock(db.target - db.elapsed) or nil
+end
+
+-- Called once a shot is complete, so that no message is in the picture.
+local function AnnounceShot()
+    Print(L.SHOT_TAKEN)
+    DebugNext()
+end
+
 -- UnitIsAFK("player") gave false positives in game, so the AFK state is
 -- followed from the game's own "You are now AFK" / "You are no longer AFK"
 -- system messages instead.
@@ -271,9 +304,10 @@ local function Snap(hide)
         Screenshot()
         -- Safety net, in case the game never reports the result.
         C_Timer.After(3, function()
-            if id == shotId then
+            if id == shotId and shooting then
                 secondPending = false
                 RestoreUI()
+                Debug(L.DEBUG_NO_ANSWER)
             end
         end)
     end)
@@ -305,7 +339,7 @@ local function OnShotDone(succeeded)
                 end
                 if InCombatLockdown() then
                     RestoreUI()
-                    Print(L.SHOT_TAKEN)
+                    AnnounceShot()
                 else
                     Snap(true)
                 end
@@ -329,10 +363,17 @@ local function Tick()
     if not AFKPauses() and dt > 0 and dt < TICK * 3 then
         db.elapsed = db.elapsed + dt
     end
-    if db.elapsed >= db.target and not BlockReason() then
-        db.elapsed = 0
-        PlanShot()
-        TakeShot()
+    if db.elapsed >= db.target then
+        local reason = BlockReason()
+        if not reason then
+            lastDelay = nil
+            db.elapsed = 0
+            PlanShot()
+            TakeShot()
+        elseif reason ~= lastDelay then
+            lastDelay = reason
+            Debug(L.DEBUG_DELAYED:format(reason))
+        end
     end
     if ns.UpdateBroker then
         ns.UpdateBroker()
@@ -368,6 +409,32 @@ local function ShowStatus()
         Print(db.hideUI and L.STATUS_HIDEUI_ON or L.STATUS_HIDEUI_OFF)
     end
     Print(db.skipAFK and L.STATUS_AFK_SKIP or L.STATUS_AFK_ALLOW)
+    DebugNext()
+end
+
+-- /candid debug [on|off|next]. "next" moves the next shot to one minute of
+-- play from now: the rest (wait, shot, new draw) happens as usual.
+local function SetDebug(arg)
+    local soon = L.WORD_NEXT[arg]
+    if soon or L.WORD_ON[arg] then
+        debugMode = true
+    elseif L.WORD_OFF[arg] then
+        debugMode = false
+    else
+        debugMode = not debugMode
+    end
+    lastDelay = nil
+    Print(debugMode and L.DEBUG_ON or L.DEBUG_OFF)
+    if soon then
+        db.target = db.elapsed + 60
+    end
+    DebugNext()
+    if debugMode and not db.enabled then
+        Print(L.STATUS_OFF)
+    end
+    if ns.UpdateBroker then
+        ns.UpdateBroker()
+    end
 end
 
 local function ShowHelp()
@@ -382,6 +449,7 @@ local function ShowHelp()
     print("  " .. L.HELP_TEST)
     print("  " .. L.HELP_OPTIONS)
     print("  " .. L.HELP_ICON)
+    print("  " .. L.HELP_DEBUG)
 end
 
 local function OnSlash(input)
@@ -405,6 +473,7 @@ local function OnSlash(input)
         db.windowHours = hours
         PlanShot()
         PrintGaps(L.GAPS_SET)
+        DebugNext()
     elseif cmd == "min" or cmd == "minimum" then
         local hours = tonumber((arg:gsub(",", ".")))
         if not hours or hours < 0 or hours > db.windowHours then
@@ -414,6 +483,7 @@ local function OnSlash(input)
         db.minHours = hours
         PlanShot()
         PrintGaps(L.GAPS_SET)
+        DebugNext()
     elseif L.CMD_UI[cmd] then
         if L.WORD_ON[arg] then
             db.hideUI = true
@@ -450,6 +520,8 @@ local function OnSlash(input)
         Print(L.DISABLED)
     elseif cmd == "test" then
         RunTest()
+    elseif cmd == "debug" then
+        SetDebug(arg)
     elseif L.CMD_ICON[cmd] then
         local show
         if L.WORD_ON[arg] then
@@ -538,7 +610,9 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
         if shooting then
             local succeeded = event == "SCREENSHOT_SUCCEEDED"
             if OnShotDone(succeeded) and succeeded then
-                Print(L.SHOT_TAKEN)
+                AnnounceShot()
+            elseif not succeeded then
+                Debug(L.DEBUG_FAILED)
             end
         end
     elseif event == "PLAYER_REGEN_ENABLED" then

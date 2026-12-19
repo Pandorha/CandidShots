@@ -32,6 +32,8 @@ World of Warcraft (Retail) addon that takes **one** random screenshot every few 
 | `/candid double on` / `off` | Two shots in a row: one with the interface, one without (off by default) |
 | `/candid afk on` / `off` | `on`: the shot can happen while AFK (default). `off`: pause while AFK |
 | `/candid icon on` / `off` | Show or hide the minimap icon |
+| `/candid debug on` / `off` | Show in the chat, the tooltip and the display bar when the next screenshot comes, and why it is delayed. Ends with a `/reload` or a logout |
+| `/candid debug next` | Debug mode, with the next screenshot moved to one minute of play from now |
 
 `yes` / `no` work everywhere in place of `on` / `off`. Leaving out `on` / `off` switches the setting to its other value (for example `/candid double`).
 
@@ -86,8 +88,10 @@ Addon pour World of Warcraft (Retail) qui prend **une seule** capture d'écran �
 | `/candid double oui` / `non` | Deux captures d'affilée : une avec l'interface, une sans (non par défaut) |
 | `/candid afk oui` / `non` | `oui` : la capture peut se faire en AFK (par défaut). `non` : pause pendant l'AFK |
 | `/candid icone oui` / `non` | Afficher ou cacher l'icône de la minimap |
+| `/candid debug oui` / `non` | Voir dans le chat, l'info-bulle et la barre quand vient la prochaine capture, et pourquoi elle est retardée. S'arrête avec un `/reload` ou une déconnexion |
+| `/candid debug prochaine` | Mode debug, avec la prochaine capture avancée à une minute de jeu |
 
-Les mots français (`fenetre`, `icone`, `oui`, `non`) ne marchent qu'avec le jeu en français. Les commandes anglaises (`window`, `icon`, `on`, `off`, `yes`, `no`...) marchent dans toutes les langues. Sans `oui` / `non`, le réglage passe à l'autre valeur (par exemple `/candid double`).
+Les mots français (`fenetre`, `icone`, `prochaine`, `oui`, `non`) ne marchent qu'avec le jeu en français. Les commandes anglaises (`window`, `icon`, `on`, `off`, `yes`, `no`...) marchent dans toutes les langues. Sans `oui` / `non`, le réglage passe à l'autre valeur (par exemple `/candid double`).
 
 ### Choisir les écarts
 
