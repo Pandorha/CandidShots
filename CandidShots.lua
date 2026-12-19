@@ -96,6 +96,7 @@ end
 local function DebugNext()
     Debug(L.DEBUG_NEXT:format(FormatClock(db.elapsed), FormatClock(db.target),
         FormatClock(db.target - db.elapsed)))
+    Debug(L.DEBUG_HOW_OFF)
 end
 
 -- Play time left before the next shot, or nil when debug mode is off.
