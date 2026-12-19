@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.4.3
+
+- The countdown now starts again right after each screenshot. Before, up to almost 6 hours of play could pass between two screenshots with the default settings.
+- New "Shortest gap" setting (1 hour by default), next to the "Longest gap" (3 hours by default, formerly "Window length"). Also available as `/candid min 1`.
+- Changing these settings no longer resets the play time already counted.
+- New debug mode: `/candid debug on` shows when the next screenshot comes, and `/candid debug next` moves it to one minute of play from now.
+- Fixed the line breaks in some of the help texts.
+
+## 1.4.2
+
+- Fixed the double shot: the screenshot without the interface often overwrote the one with it.

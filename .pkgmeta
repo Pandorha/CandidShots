@@ -1,0 +1,7 @@
+package-as: CandidShots
+
+# Shown on CurseForge. Without this, the packager lists the commit messages,
+# which are in French.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
