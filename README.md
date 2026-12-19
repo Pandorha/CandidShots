@@ -9,6 +9,7 @@ World of Warcraft addon (Retail and WoW Forever) that takes **one** random scree
 - Settings panel in Options > AddOns > CandidShots, plus `/candid` commands.
 - LibDataBroker support (Bazooka, Titan Panel, ChocolateBar...) and a minimap icon: left click opens the settings, right click takes a test screenshot.
 - English and French.
+- WoW Forever: only very lightly tested, as the author does not play it. If something goes wrong there, please [report it](https://github.com/Pandorha/CandidShots/issues).
 
 ## Install
 
@@ -65,6 +66,7 @@ Addon pour World of Warcraft (Retail et WoW Forever) qui prend **une seule** cap
 - En option : cacher l'interface pendant la capture, ou faire une double capture (une avec l'interface, une sans).
 - Fenêtre de réglages dans Options > AddOns > CandidShots, et commandes `/candid`.
 - Compatible LibDataBroker (Bazooka, Titan Panel, ChocolateBar...) et icône sur la minimap : clic gauche pour les réglages, clic droit pour une capture test.
+- WoW Forever : très peu testé, car je n'y joue pas. En cas de problème, merci de [le signaler](https://github.com/Pandorha/CandidShots/issues).
 
 ### Installation
 

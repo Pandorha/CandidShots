@@ -2,7 +2,7 @@
 
 ## 1.5.0
 
-- Now also works in World of Warcraft: Forever. Settings and play time are separate from Retail.
+- Now also works in World of Warcraft: Forever. Settings and play time are separate from Retail. It has only been very lightly tested there, so please report any problem.
 
 ## 1.4.3
 
