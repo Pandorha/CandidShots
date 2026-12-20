@@ -99,9 +99,16 @@ local function DebugNext()
     Debug(L.DEBUG_HOW_OFF)
 end
 
--- Play time left before the next shot, or nil when debug mode is off.
+-- Play time left before the next shot, or "waiting" once it is due but held
+-- back. nil when debug mode is off.
 function ns.DebugTimeLeft()
-    return debugMode and FormatClock(db.target - db.elapsed) or nil
+    if not debugMode then
+        return nil
+    end
+    if db.elapsed >= db.target and lastDelay then
+        return L.DEBUG_WAITING
+    end
+    return "-" .. FormatClock(db.target - db.elapsed)
 end
 
 -- Called once a shot is complete, so that no message is in the picture.
@@ -268,9 +275,14 @@ local CLOSING_INTERACTIONS = {
     "ProfessionsCustomerOrder",
 }
 
+-- Name of the window found by the last check, for debug mode.
+local closingWindow
+
 local function WouldCloseWindow()
+    closingWindow = nil
     for _, name in ipairs(CLOSING_FRAMES) do
         if IsFrameShown(_G[name]) then
+            closingWindow = name
             return true
         end
     end
@@ -279,6 +291,7 @@ local function WouldCloseWindow()
     if types and isInteracting then
         for _, name in ipairs(CLOSING_INTERACTIONS) do
             if types[name] and isInteracting(types[name]) then
+                closingWindow = name
                 return true
             end
         end
@@ -426,6 +439,9 @@ local function Tick()
             TakeShot()
         elseif reason ~= lastDelay then
             lastDelay = reason
+            if reason == L.REASON_WINDOW and closingWindow then
+                reason = reason .. " [" .. closingWindow .. "]"
+            end
             Debug(L.DEBUG_DELAYED:format(reason))
         end
     end

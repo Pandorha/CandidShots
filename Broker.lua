@@ -13,7 +13,7 @@ local function BrokerText()
     end
     local left = ns.DebugTimeLeft()
     if left then
-        return "-" .. left
+        return left
     end
     return ns.FormatDuration(db.elapsed) .. " / " .. ns.FormatDuration(ns.WindowSeconds())
 end
