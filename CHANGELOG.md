@@ -4,6 +4,7 @@
 
 - The "Hide the interface" and "Double shot" options now explain that you will briefly see the interface disappear when the shot is taken.
 - With these options, the shot now waits while you are typing or using a window that hiding the interface would close (merchant, bank, mail, trade...).
+- Debug mode now says when a screenshot is waiting and why, and no longer accepts mistyped words silently.
 
 ## 1.5.0
 
