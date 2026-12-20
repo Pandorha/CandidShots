@@ -5,7 +5,7 @@ World of Warcraft addon (Retail and WoW Forever) that takes **one** random scree
 - After each screenshot, the next one comes at a random moment, 1 to 3 hours of play later by default. Both limits can be changed (see "Choosing the gaps"). Play time adds up from one session to the next.
 - By default the screenshot can also happen while you are AFK. With the "Pause while AFK" option, time spent AFK does not count and no screenshot is taken while AFK.
 - No screenshot on a loading screen, during a cinematic, or while a menu or a full-screen window is open.
-- Optional: hide the interface during the shot, or take a double shot (one with the interface, one without).
+- Optional: hide the interface during the shot, or take a double shot (one with the interface, one without). Either way, you briefly see the interface and any open windows disappear, then come back. The shot waits while you are in combat, typing, or using a window that hiding would close (merchant, bank, mail, trade...).
 - Settings panel in Options > AddOns > CandidShots, plus `/candid` commands.
 - LibDataBroker support (Bazooka, Titan Panel, ChocolateBar...) and a minimap icon: left click opens the settings, right click takes a test screenshot.
 - English and French.
@@ -63,7 +63,7 @@ Addon pour World of Warcraft (Retail et WoW Forever) qui prend **une seule** cap
 - Après chaque capture, la suivante vient à un moment au hasard, entre 1 et 3 heures de jeu plus tard par défaut. Les deux limites se règlent (voir « Choisir les écarts »). Le temps de jeu s'additionne d'une session à l'autre.
 - Par défaut, la capture peut aussi se faire quand vous êtes absent (AFK). Avec l'option « Pause pendant l'absence (AFK) », le temps AFK ne compte pas et aucune capture n'est prise en AFK.
 - Aucune capture sur un écran de chargement, pendant une cinématique, ou quand un menu ou une fenêtre plein écran est ouvert.
-- En option : cacher l'interface pendant la capture, ou faire une double capture (une avec l'interface, une sans).
+- En option : cacher l'interface pendant la capture, ou faire une double capture (une avec l'interface, une sans). Dans les deux cas, vous voyez l'interface et les fenêtres ouvertes disparaître brièvement, puis revenir. La capture attend si vous êtes en combat, en train d'écrire, ou dans une fenêtre que cela fermerait (marchand, banque, courrier, échange...).
 - Fenêtre de réglages dans Options > AddOns > CandidShots, et commandes `/candid`.
 - Compatible LibDataBroker (Bazooka, Titan Panel, ChocolateBar...) et icône sur la minimap : clic gauche pour les réglages, clic droit pour une capture test.
 - WoW Forever : très peu testé, car je n'y joue pas. En cas de problème, merci de [le signaler](https://github.com/Pandorha/CandidShots/issues).

@@ -244,12 +244,56 @@ local function InCinematicNow()
     return (InCinematic and InCinematic()) or (IsInCinematicScene and IsInCinematicScene())
 end
 
+local function WillHideUI()
+    return (db.hideUI or db.doubleShot) and UIParent:IsShown()
+end
+
 local function CannotHideUI()
-    return (db.hideUI or db.doubleShot) and UIParent:IsShown() and InCombatLockdown()
+    return WillHideUI() and InCombatLockdown()
+end
+
+-- Hiding the interface really closes these windows: the game ends the trade,
+-- leaves the merchant, empties the letter being written... Other windows (bags,
+-- character, most addons) simply come back with the interface.
+local CLOSING_FRAMES = {
+    "TradeFrame", "MerchantFrame", "MailFrame", "BankFrame", "GuildBankFrame",
+    "AuctionHouseFrame", "GossipFrame", "QuestFrame", "LootFrame", "ProfessionsFrame",
+}
+-- The same, for addons that replace the game's windows (bank, merchant...).
+local CLOSING_INTERACTIONS = {
+    "TradePartner", "Gossip", "QuestGiver", "Merchant", "Trainer", "Banker",
+    "CharacterBanker", "AccountBanker", "GuildBanker", "MailInfo", "Auctioneer",
+    "BlackMarketAuctioneer", "StableMaster", "Transmogrifier", "ItemInteraction",
+    "ItemUpgrade", "ScrappingMachine", "ProfessionsCraftingOrder",
+    "ProfessionsCustomerOrder",
+}
+
+local function WouldCloseWindow()
+    for _, name in ipairs(CLOSING_FRAMES) do
+        if IsFrameShown(_G[name]) then
+            return true
+        end
+    end
+    local types = Enum and Enum.PlayerInteractionType
+    local isInteracting = C_PlayerInteractionManager and C_PlayerInteractionManager.IsInteractingWithNpcOfType
+    if types and isInteracting then
+        for _, name in ipairs(CLOSING_INTERACTIONS) do
+            if types[name] and isInteracting(types[name]) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Hiding the interface also interrupts a message being typed.
+local function IsTyping()
+    return GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus() ~= nil
 end
 
 -- Returns nil when a screenshot can be taken now, or the reason why not.
-local function BlockReason()
+-- "manual" is for /candid test: the chat box is still open while it runs.
+local function BlockReason(manual)
     if shooting then
         return L.REASON_BUSY
     end
@@ -267,6 +311,14 @@ local function BlockReason()
     end
     if Check(CannotHideUI) then
         return L.REASON_COMBAT
+    end
+    if Check(WillHideUI) then
+        if Check(WouldCloseWindow) then
+            return L.REASON_WINDOW
+        end
+        if not manual and Check(IsTyping) then
+            return L.REASON_TYPING
+        end
     end
     return nil
 end
@@ -338,7 +390,8 @@ local function OnShotDone(succeeded)
                 if id ~= shotId then
                     return
                 end
-                if InCombatLockdown() then
+                -- Too late to hide the interface: keep the first shot only.
+                if InCombatLockdown() or Check(WouldCloseWindow) or Check(IsTyping) then
                     RestoreUI()
                     AnnounceShot()
                 else
@@ -383,7 +436,7 @@ end
 
 -- /candid test, also used by a right click on the minimap icon.
 local function RunTest()
-    local reason = BlockReason()
+    local reason = BlockReason(true)
     if reason then
         Print(L.TEST_BLOCKED:format(reason))
     else

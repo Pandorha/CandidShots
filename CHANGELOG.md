@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+- The "Hide the interface" and "Double shot" options now explain that you will briefly see the interface disappear when the shot is taken.
+- With these options, the shot now waits while you are typing or using a window that hiding the interface would close (merchant, bank, mail, trade...).
+
 ## 1.5.0
 
 - Now also works in World of Warcraft: Forever. Settings and play time are separate from Retail. It has only been very lightly tested there, so please report any problem.
