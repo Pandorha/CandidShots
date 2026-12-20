@@ -490,13 +490,19 @@ local function SetDebug(arg)
         debugMode = true
     elseif L.WORD_OFF[arg] then
         debugMode = false
-    else
+    elseif arg == "" then
         debugMode = not debugMode
+    else
+        -- A mistyped "next" must not look as if it had worked.
+        Print(L.UNKNOWN)
+        print("  " .. L.HELP_DEBUG)
+        return
     end
     lastDelay = nil
     Print(debugMode and L.DEBUG_ON or L.DEBUG_OFF)
     if soon then
         db.target = db.elapsed + 60
+        Print(L.DEBUG_SOON)
     end
     DebugNext()
     if debugMode and not db.enabled then
